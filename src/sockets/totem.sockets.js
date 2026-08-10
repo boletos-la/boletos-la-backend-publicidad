@@ -11,7 +11,9 @@ function initTotemSockets(io) {
             const tokenOrKey = socket.handshake.auth?.token || socket.handshake.headers['x-api-key'];
 
             if (!tokenOrKey) {
-                return next(new Error('Authentication error: Missing token or x-api-key'));
+                // Si no se proporciona token, permitir conexión en modo público/invitado
+                socket.user = { id: null, tipo: 'PUBLIC' };
+                return next();
             }
 
             // 1. Intentar validar como API Key
@@ -27,7 +29,7 @@ function initTotemSockets(io) {
                 return next();
             }
 
-            // 2. Si no es un API Key, intentar validar como JWT (como lo hacía /ping)
+            // 2. Si no es un API Key, intentar validar como JWT
             const jwt = require('jsonwebtoken');
             try {
                 // Si el token viene con el prefijo "Bearer ", lo limpiamos
@@ -40,7 +42,9 @@ function initTotemSockets(io) {
                 };
                 return next();
             } catch (jwtError) {
-                return next(new Error('Authentication error: Invalid Token or API Key'));
+                // Si el JWT expira o es inválido, mantener como público en lugar de cerrar el socket
+                socket.user = { id: null, tipo: 'PUBLIC' };
+                return next();
             }
         } catch (error) {
             console.error('[Sockets] Error autenticando conexión:', error);
