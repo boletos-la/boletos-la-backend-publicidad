@@ -40,6 +40,22 @@
           "documento_beneficiario": "1234567-8",
           "nombre_beneficiario": "Juan Pérez"
         }
+      },
+      "response_example_duplicate_error": {
+        "status": 400,
+        "body": {
+          "message": "Ya existe una solicitud de devolución registrada para el ticket N° TK-987654321. (Estado actual: PENDIENTE)",
+          "devolucion_existente": {
+            "id": 5,
+            "ticket_number": "TK-987654321",
+            "monto": "15500.00",
+            "estado": "PENDIENTE",
+            "origen": "WEB",
+            "pais": "PY",
+            "motivo": "Me equivoqué de fecha",
+            "createdAt": "2026-08-07T20:18:36.000Z"
+          }
+        }
       }
     },
     {
