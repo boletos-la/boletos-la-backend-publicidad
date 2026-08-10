@@ -49,14 +49,37 @@ exports.create = async (req, res) => {
     }
 };
 
-// Obtener todas las devoluciones con soporte opcional de paginación (Para panel de FINANZAS / ADMIN)
+// Obtener todas las devoluciones con soporte opcional de paginación y filtros (Para panel de FINANZAS / ADMIN)
 exports.getAll = async (req, res) => {
     try {
+        const { search, estado, pais } = req.query;
         const page = parseInt(req.query.page) || 1;
         const limit = req.query.limit ? parseInt(req.query.limit) : null;
         const offset = limit ? (page - 1) * limit : null;
 
+        const where = {};
+        const { Op } = require('sequelize');
+
+        if (estado) {
+            where.estado = estado;
+        }
+
+        if (pais) {
+            where.pais = pais;
+        }
+
+        if (search && search.trim()) {
+            const searchPattern = `%${search.trim()}%`;
+            where[Op.or] = [
+                { ticket_number: { [Op.like]: searchPattern } },
+                { motivo: { [Op.like]: searchPattern } },
+                sequelize.where(sequelize.cast(sequelize.col('datos_pasajero'), 'char'), { [Op.like]: searchPattern }),
+                sequelize.where(sequelize.cast(sequelize.col('datos_bancarios'), 'char'), { [Op.like]: searchPattern })
+            ];
+        }
+
         const options = {
+            where,
             include: [
                 { model: Totem, as: 'totem', attributes: ['identificador', 'direccion'] },
                 { model: Usuario, as: 'gestor', attributes: ['nombre', 'email'] }
@@ -72,8 +95,8 @@ exports.getAll = async (req, res) => {
 
         const { count, rows } = await Devolucion.findAndCountAll(options);
 
-        // Si se especificaron parámetros de paginación, devolver con metadata estructurada
-        if (req.query.page || req.query.limit || req.query.paginate === 'true') {
+        // Si se especificaron parámetros de paginación o filtros, devolver con metadata estructurada
+        if (req.query.page || req.query.limit || req.query.paginate === 'true' || search || estado || pais) {
             return res.json({
                 total: count,
                 page,
