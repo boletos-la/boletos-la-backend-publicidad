@@ -49,17 +49,40 @@ exports.create = async (req, res) => {
     }
 };
 
-// Obtener todas las devoluciones (Para panel de FINANZAS / ADMIN)
+// Obtener todas las devoluciones con soporte opcional de paginación (Para panel de FINANZAS / ADMIN)
 exports.getAll = async (req, res) => {
     try {
-        const devoluciones = await Devolucion.findAll({
+        const page = parseInt(req.query.page) || 1;
+        const limit = req.query.limit ? parseInt(req.query.limit) : null;
+        const offset = limit ? (page - 1) * limit : null;
+
+        const options = {
             include: [
                 { model: Totem, as: 'totem', attributes: ['identificador', 'direccion'] },
                 { model: Usuario, as: 'gestor', attributes: ['nombre', 'email'] }
             ],
             order: [['createdAt', 'DESC']]
-        });
-        res.json(devoluciones);
+        };
+
+        if (limit) {
+            options.limit = limit;
+            options.offset = offset;
+        }
+
+        const { count, rows } = await Devolucion.findAndCountAll(options);
+
+        // Si se especificaron parámetros de paginación, devolver con metadata estructurada
+        if (req.query.page || req.query.limit || req.query.paginate === 'true') {
+            return res.json({
+                total: count,
+                page,
+                limit: limit || count,
+                totalPages: limit ? Math.ceil(count / limit) : 1,
+                devoluciones: rows
+            });
+        }
+
+        res.json(rows);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
