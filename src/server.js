@@ -51,8 +51,10 @@ async function startServer() {
         
         const io = new Server(server, {
             cors: {
-                origin: '*',
-                methods: ['GET', 'POST']
+                origin: true,
+                methods: ['GET', 'POST', 'OPTIONS'],
+                allowedHeaders: ['Authorization', 'x-api-key', 'Content-Type', 'authorization'],
+                credentials: true
             }
         });
         app.set('io', io);

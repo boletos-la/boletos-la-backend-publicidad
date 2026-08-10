@@ -61,7 +61,8 @@ exports.getAll = async (req, res) => {
                 { model: Totem, as: 'totem', attributes: ['identificador', 'direccion'] },
                 { model: Usuario, as: 'gestor', attributes: ['nombre', 'email'] }
             ],
-            order: [['createdAt', 'DESC']]
+            order: [['createdAt', 'DESC']],
+            distinct: true
         };
 
         if (limit) {
