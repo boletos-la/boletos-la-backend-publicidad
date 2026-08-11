@@ -40,19 +40,19 @@ function buildDevolucionEmailHtml({
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Respuesta a Solicitud de Devolución - BOLETOS.LA</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
-  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; padding: 40px 10px;">
+<body style="margin: 0; padding: 0; background-color: #090e17; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #cbd5e1;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #090e17; padding: 40px 10px;">
     <tr>
       <td align="center">
         <!-- Contenedor Principal -->
-        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01); border: 1px solid #e2e8f0;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #1e293b; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1); border: 1px solid #334155;">
           
-          <!-- Encabezado con Degradado Oficial Boletos.la -->
+          <!-- Encabezado con Logo Oficial Boletos.la (Tema Oscuro) -->
           <tr>
-            <td style="background: linear-gradient(135deg, #00c7cc 0%, #007799 50%, #0f172a 100%); padding: 32px 40px; text-align: center;">
+            <td style="background-color: #0f172a; padding: 32px 40px; text-align: center; border-bottom: 3px solid #00c7cc;">
               <!-- Logo Boletos.la -->
-              <img src="https://boletos.la/logos/logo-boletos-blanco.png" alt="BOLETOS.LA" width="180" style="max-width: 180px; height: auto; margin-bottom: 12px; display: inline-block;" onerror="this.src='https://boletos.la/logos/logo-boletos.png';" />
-              <div style="color: #ffffff; font-size: 14px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; opacity: 0.9;">
+              <img src="https://boletos.la/logos/logo-boletos.png" alt="BOLETOS.LA" width="180" style="max-width: 180px; height: auto; margin-bottom: 12px; display: inline-block;" />
+              <div style="color: #ffffff; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;">
                 Gestión de Devoluciones
               </div>
             </td>
@@ -70,11 +70,11 @@ function buildDevolucionEmailHtml({
           <!-- Saludo y Mensaje Principal -->
           <tr>
             <td style="padding: 10px 40px 20px 40px;">
-              <h2 style="font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 12px;">
+              <h2 style="font-size: 20px; font-weight: 700; color: #f8fafc; margin-top: 0; margin-bottom: 12px;">
                 Hola, ${pasajeroNombre || 'Estimado Pasajero'}
               </h2>
-              <p style="font-size: 15px; line-height: 1.6; color: #475569; margin: 0;">
-                Te informamos que tu solicitud de devolución para el boleto N° <strong style="color: #0f172a;">${ticketNumber}</strong> ha sido evaluada y procesada por nuestro equipo de Finanzas.
+              <p style="font-size: 15px; line-height: 1.6; color: #cbd5e1; margin: 0;">
+                Te informamos que tu solicitud de devolución para el boleto N° <strong style="color: #ffffff;">${ticketNumber}</strong> ha sido evaluada y procesada por nuestro equipo de Finanzas.
               </p>
             </td>
           </tr>
@@ -83,23 +83,23 @@ function buildDevolucionEmailHtml({
           ${isApproved ? `
           <tr>
             <td style="padding: 0 40px 24px 40px;">
-              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; border-radius: 12px; padding: 20px; border: 1px solid #cbd5e1;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; border-radius: 12px; padding: 20px; border: 1px solid #334155;">
                 <tr>
-                  <td style="font-size: 13px; color: #64748b; font-weight: 600; padding-bottom: 8px;">Monto Original del Boleto:</td>
-                  <td align="right" style="font-size: 14px; font-weight: 700; color: #0f172a; padding-bottom: 8px;">${formatMoney(numMontoOriginal)}</td>
+                  <td style="font-size: 13px; color: #94a3b8; font-weight: 600; padding-bottom: 8px;">Monto Original del Boleto:</td>
+                  <td align="right" style="font-size: 14px; font-weight: 700; color: #f8fafc; padding-bottom: 8px;">${formatMoney(numMontoOriginal)}</td>
                 </tr>
                 <tr>
-                  <td style="font-size: 13px; color: #64748b; font-weight: 600; padding-bottom: 8px;">Porcentaje Aprobado:</td>
+                  <td style="font-size: 13px; color: #94a3b8; font-weight: 600; padding-bottom: 8px;">Porcentaje Aprobado:</td>
                   <td align="right" style="font-size: 14px; font-weight: 700; color: #00c7cc; padding-bottom: 8px;">${numPorcentaje}%</td>
                 </tr>
                 ${montoRetenido > 0 ? `
                 <tr>
-                  <td style="font-size: 13px; color: #ef4444; font-weight: 600; padding-bottom: 8px;">Retención por Política:</td>
-                  <td align="right" style="font-size: 14px; font-weight: 700; color: #ef4444; padding-bottom: 8px;">-${formatMoney(montoRetenido)}</td>
+                  <td style="font-size: 13px; color: #f87171; font-weight: 600; padding-bottom: 8px;">Retención por Política:</td>
+                  <td align="right" style="font-size: 14px; font-weight: 700; color: #f87171; padding-bottom: 8px;">-${formatMoney(montoRetenido)}</td>
                 </tr>
                 ` : ''}
-                <tr style="border-top: 2px dashed #cbd5e1;">
-                  <td style="font-size: 15px; font-weight: 800; color: #0f172a; padding-top: 12px;">Monto Aprobado a Transferir:</td>
+                <tr style="border-top: 2px dashed #334155;">
+                  <td style="font-size: 15px; font-weight: 800; color: #f8fafc; padding-top: 12px;">Monto Aprobado a Transferir:</td>
                   <td align="right" style="font-size: 18px; font-weight: 900; color: #10b981; padding-top: 12px;">${formatMoney(montoDevolver)}</td>
                 </tr>
               </table>
@@ -111,11 +111,11 @@ function buildDevolucionEmailHtml({
           ${resolucionDescripcion ? `
           <tr>
             <td style="padding: 0 40px 24px 40px;">
-              <div style="background-color: #fafafa; border-left: 4px solid #00c7cc; padding: 16px; border-radius: 0 8px 8px 0;">
-                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">
+              <div style="background-color: #0f172a; border-left: 4px solid #00c7cc; padding: 16px; border-radius: 0 8px 8px 0;">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">
                   Detalle del Dictamen:
                 </div>
-                <div style="font-size: 14px; color: #334155; line-height: 1.5; font-style: italic;">
+                <div style="font-size: 14px; color: #cbd5e1; line-height: 1.5; font-style: italic;">
                   "${resolucionDescripcion}"
                 </div>
               </div>
@@ -127,13 +127,13 @@ function buildDevolucionEmailHtml({
           ${isApproved && datosBancarios ? `
           <tr>
             <td style="padding: 0 40px 24px 40px;">
-              <div style="font-size: 13px; font-weight: 700; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+              <div style="font-size: 13px; font-weight: 700; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
                 🏦 Cuenta Bancaria Registrada para el Depósito:
               </div>
-              <div style="font-size: 13px; color: #475569; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; line-height: 1.6;">
-                • <strong>Banco:</strong> ${datosBancarios.banco || '-'}<br>
-                • <strong>Tipo y N° Cuenta:</strong> ${datosBancarios.tipo_cuenta || ''} ${datosBancarios.numero_cuenta || '-'}<br>
-                • <strong>Beneficiario:</strong> ${datosBancarios.nombre_beneficiario || '-'} (${datosBancarios.tipo_documento_beneficiario || ''} ${datosBancarios.documento_beneficiario || ''})
+              <div style="font-size: 13px; color: #cbd5e1; background-color: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px 16px; line-height: 1.6;">
+                • <strong style="color:#ffffff;">Banco:</strong> ${datosBancarios.banco || '-'}<br>
+                • <strong style="color:#ffffff;">Tipo y N° Cuenta:</strong> ${datosBancarios.tipo_cuenta || ''} ${datosBancarios.numero_cuenta || '-'}<br>
+                • <strong style="color:#ffffff;">Beneficiario:</strong> ${datosBancarios.nombre_beneficiario || '-'} (${datosBancarios.tipo_documento_beneficiario || ''} ${datosBancarios.documento_beneficiario || ''})
               </div>
             </td>
           </tr>
