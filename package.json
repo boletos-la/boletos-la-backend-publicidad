@@ -23,6 +23,7 @@
   },
   "homepage": "https://github.com/dorian-cesar/backend-mantenedor-boletos-publicidad#readme",
   "dependencies": {
+    "@sendgrid/mail": "^8.1.6",
     "adm-zip": "^0.5.17",
     "axios": "^1.19.0",
     "bcryptjs": "^3.0.3",

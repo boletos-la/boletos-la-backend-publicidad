@@ -1,4 +1,5 @@
 const { Devolucion, Totem, Usuario } = require('../models');
+const { sendDevolucionNotificationEmail } = require('../services/email.service');
 
 // Registrar una devolución (desde Totem o Web)
 exports.create = async (req, res) => {
@@ -146,6 +147,22 @@ exports.updateStatus = async (req, res) => {
         const io = req.app.get('io');
         if (io) {
             io.emit('devolucion_actualizada', devolucionActualizada);
+        }
+
+        // Enviar notificación por correo electrónico vía SendGrid al usuario
+        const targetEmail = devolucionActualizada.datos_pasajero?.email;
+        if (targetEmail) {
+            sendDevolucionNotificationEmail({
+                toEmail: targetEmail,
+                pasajeroNombre: devolucionActualizada.datos_pasajero?.nombre,
+                ticketNumber: devolucionActualizada.ticket_number,
+                estado: devolucionActualizada.estado,
+                montoOriginal: devolucionActualizada.monto,
+                porcentajeDevolucion: devolucionActualizada.porcentaje_devolucion,
+                resolucionDescripcion: devolucionActualizada.resolucion_descripcion,
+                datosBancarios: devolucionActualizada.datos_bancarios,
+                datosBoleto: devolucionActualizada.datos_boleto
+            }).catch(err => console.error('[Email Dispatch Error]', err));
         }
 
         res.json({ message: 'Resolución guardada correctamente', devolucion: devolucionActualizada });
