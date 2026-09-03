@@ -47,6 +47,10 @@ const Totem = sequelize.define('Totem', {
         type: DataTypes.BOOLEAN,
         defaultValue: false
     },
+    busqueda_inteligente: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false
+    },
     ultima_telemetria: {
         type: DataTypes.JSON,
         allowNull: true

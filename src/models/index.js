@@ -9,8 +9,9 @@ const VentaBoleto = require('./VentaBoleto');
 const InteraccionTotem = require('./InteraccionTotem');
 const UploadSession = require('./UploadSession');
 const Devolucion = require('./Devolucion');
-const WhatsappSession = require('./WhatsappSession');
+
 const LogOperacionBoleto = require('./LogOperacionBoleto');
+const BeneficioApp = require('./BeneficioApp');
 
 // Las asociaciones ya están definidas dentro de los archivos de los modelos,
 // pero para asegurarnos de que se carguen todas, las importamos aquí.
@@ -44,6 +45,7 @@ module.exports = {
     InteraccionTotem,
     UploadSession,
     Devolucion,
-    WhatsappSession,
-    LogOperacionBoleto
+
+    LogOperacionBoleto,
+    BeneficioApp
 };
