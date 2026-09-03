@@ -1,7 +1,7 @@
 {
-  "name": "backend-mantenedor-boletos-publicidad",
+  "name": "boletos-la-backend-publicidad",
   "version": "1.0.0",
-  "description": "Backend for ticket and advertising management",
+  "description": "Backend for ticket and advertising management - Boletos.la",
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
@@ -12,16 +12,22 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dorian-cesar/backend-mantenedor-boletos-publicidad.git"
+    "url": "git+https://github.com/boletos-la/boletos-la-backend-publicidad.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "boletos-la",
+    "advertising",
+    "publicidad",
+    "multimedia",
+    "totems"
+  ],
+  "author": "Boletos.la Team",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/dorian-cesar/backend-mantenedor-boletos-publicidad/issues"
+    "url": "https://github.com/boletos-la/boletos-la-backend-publicidad/issues"
   },
-  "homepage": "https://github.com/dorian-cesar/backend-mantenedor-boletos-publicidad#readme",
+  "homepage": "https://github.com/boletos-la/boletos-la-backend-publicidad#readme",
   "dependencies": {
     "@sendgrid/mail": "^8.1.6",
     "adm-zip": "^0.5.17",
