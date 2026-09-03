@@ -51,6 +51,15 @@ const VentaBoleto = sequelize.define('VentaBoleto', {
         type: DataTypes.DATE,
         allowNull: false,
         defaultValue: DataTypes.NOW
+    },
+    metodo_pago: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        defaultValue: 'efectivo'
+    },
+    boleto_beneficio: {
+        type: DataTypes.STRING,
+        allowNull: true
     }
 }, {
     tableName: 'ventas_boletos',

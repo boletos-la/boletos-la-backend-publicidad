@@ -134,6 +134,34 @@ router.post('/:id/logout', [authMiddleware, roleMiddleware(['ADMIN'])], totemCon
 
 /**
  * @swagger
+ * /api/totems/busqueda-inteligente/bulk:
+ *   patch:
+ *     summary: Activa o desactiva la búsqueda inteligente para todos los tótems
+ *     tags: [Totems]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Búsqueda inteligente actualizada para todos los tótems
+ *       401:
+ *         description: No autenticado o token inválido
+ */
+router.patch('/busqueda-inteligente/bulk', [authMiddleware, roleMiddleware(['ADMIN'])], totemController.bulkUpdateBusquedaInteligente);
+
+
+/**
+ * @swagger
  * /api/totems/ping:
  *   post:
  *     summary: "DEPRECADO Migrado a WebSockets - Actualiza el estado del totem (latido/heartbeat) para mantenerlo online"

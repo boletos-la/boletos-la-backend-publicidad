@@ -138,6 +138,7 @@ exports.getPlaylist = async (req, res) => {
             identificador: totem.identificador,
             block_screen_saver: totem.block_screen_saver,
             modo_prueba: totem.modo_prueba,
+            busqueda_inteligente: totem.busqueda_inteligente,
             total_videos: playlist.length,
             playlist
         });
@@ -150,7 +151,7 @@ exports.getPlaylist = async (req, res) => {
 
 exports.create = async (req, res) => {
     try {
-        const { id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, video_ids } = req.body;
+        const { id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, video_ids } = req.body;
 
         if (!id) {
             return res.status(400).json({ message: 'El campo id es obligatorio' });
@@ -161,7 +162,7 @@ exports.create = async (req, res) => {
             return res.status(400).json({ message: `Ya existe un tótem con el ID ${id}` });
         }
 
-        const totem = await Totem.create({ id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba });
+        const totem = await Totem.create({ id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente });
 
         if (video_ids && video_ids.length > 0) {
             const videosToSet = await processVideoIds(video_ids);
@@ -183,7 +184,7 @@ exports.create = async (req, res) => {
 
 exports.update = async (req, res) => {
     try {
-        const { identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, video_ids } = req.body;
+        const { identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, video_ids } = req.body;
         const totem = await Totem.findByPk(req.params.id);
         if (!totem) return res.status(404).json({ message: 'Totem no encontrado' });
 
@@ -194,7 +195,8 @@ exports.update = async (req, res) => {
             latitud: latitud !== undefined ? latitud : totem.latitud, 
             longitud: longitud !== undefined ? longitud : totem.longitud,
             block_screen_saver: block_screen_saver !== undefined ? block_screen_saver : totem.block_screen_saver,
-            modo_prueba: modo_prueba !== undefined ? modo_prueba : totem.modo_prueba
+            modo_prueba: modo_prueba !== undefined ? modo_prueba : totem.modo_prueba,
+            busqueda_inteligente: busqueda_inteligente !== undefined ? busqueda_inteligente : totem.busqueda_inteligente
         });
 
         if (video_ids) {
@@ -276,6 +278,33 @@ exports.delete = async (req, res) => {
         }
 
         res.json({ message: 'Totem eliminado (soft delete)' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+exports.bulkUpdateBusquedaInteligente = async (req, res) => {
+    try {
+        const { status } = req.body;
+        
+        if (status === undefined) {
+            return res.status(400).json({ message: 'El campo status es obligatorio' });
+        }
+
+        // Actualizamos todos los totems (incluso los no online)
+        await Totem.update({ busqueda_inteligente: status }, { where: {} });
+
+        const { getIO } = require('../sockets/totem.sockets');
+        const io = getIO();
+        if (io) {
+            io.to('room:admins').emit('admin:totems_updated');
+            // Notificamos a todos los tótems a través de un broadcast general,
+            // O podemos emitir a todas las salas de totems individuales si lo manejamos
+            // usando un broadcast. 
+            io.emit('totem:busqueda_inteligente_updated', { status });
+        }
+
+        res.json({ message: `Búsqueda inteligente actualizada para todos los tótems a ${status}` });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

@@ -1,5 +1,6 @@
-const { VentaBoleto, Totem } = require('../models');
+const { VentaBoleto, Totem, BeneficioApp } = require('../models');
 const { Op } = require('sequelize');
+const analiticaService = require('../services/analitica.service');
 
 exports.registrarVenta = async (req, res) => {
     try {
@@ -24,6 +25,34 @@ exports.registrarVenta = async (req, res) => {
         const provider = payload_response.provider || 'unknown';
         const tipo_pos = req.body.tipo_pos || payload_request.tipo_pos || 'pos'; // Por defecto 'pos', lee de la raiz o del payload
         const timestamp_operacion = payload_response.meta?.timestamp || new Date();
+        const metodo_pago = req.body.metodo_pago || payload_request.metodo_pago || 'efectivo';
+        const boleto_beneficio = req.body.boleto_beneficio || payload_request.boleto_beneficio || null;
+
+        if (metodo_pago === 'beneficio') {
+            if (!boleto_beneficio) {
+                return res.status(400).json({ message: 'Se requiere boleto_beneficio cuando el método de pago es beneficio' });
+            }
+
+            // Verificar si ya se usó localmente
+            const beneficioExistente = await BeneficioApp.findOne({ where: { ticket_number: boleto_beneficio } });
+            if (beneficioExistente) {
+                return res.status(400).json({ message: 'Este boleto ya ha sido utilizado para obtener el beneficio de un día gratis.' });
+            }
+
+            // Verificar en la API de analítica
+            try {
+                const ticketData = await analiticaService.getTicket(boleto_beneficio);
+                if (!ticketData) {
+                    return res.status(404).json({ message: 'El boleto ingresado no es válido o no fue encontrado en Analítica.' });
+                }
+            } catch (error) {
+                 return res.status(500).json({ message: 'Error al comunicarse con el servidor de validación.', error: error.message });
+            }
+            
+            // Si todo está bien, registramos el uso en BeneficioApp
+            await BeneficioApp.create({ ticket_number: boleto_beneficio });
+        }
+
 
         const venta = await VentaBoleto.create({
             totem_id,
@@ -35,6 +64,8 @@ exports.registrarVenta = async (req, res) => {
             operation,
             provider,
             tipo_pos,
+            metodo_pago,
+            boleto_beneficio,
             timestamp_operacion
         });
         const { getIO } = require('../sockets/totem.sockets');
