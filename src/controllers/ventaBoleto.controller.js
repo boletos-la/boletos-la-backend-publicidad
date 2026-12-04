@@ -74,6 +74,19 @@ exports.registrarVenta = async (req, res) => {
             io.to('room:admins').emit('admin:ventas_updated');
         }
 
+        // Escribir en Analítica (ticket_events) solo cuando la venta fue exitosa
+        if (status === 'success') {
+            analiticaService.registrarTicketEvents({
+                payload_request,
+                payload_response,
+                totem_id,
+                tipo_pos,
+                metodo_pago,
+            }).catch(err => {
+                console.warn('[Analítica] No se pudo insertar en ticket_events:', err.message);
+            });
+        }
+
         res.status(201).json({
             message: 'Venta registrada exitosamente',
             venta_id: venta.id
