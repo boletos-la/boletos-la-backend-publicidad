@@ -12,9 +12,15 @@ async function startServer() {
         await sequelize.authenticate();
         console.log('Conexión a la base de datos establecida correctamente.');
         
-        // Sincronizar modelos (solo para desarrollo/alter: true para auto migración)
-        await sequelize.sync({ alter: true });
-        console.log('Modelos sincronizados correctamente.');
+        // Sincronizar modelos (con fallback seguro si alter: true falla por constraints en MySQL)
+        try {
+            await sequelize.sync({ alter: true });
+            console.log('Modelos sincronizados correctamente (alter: true).');
+        } catch (syncError) {
+            console.warn('Advertencia en sequelize.sync({ alter: true }), reintentando sync estándar:', syncError.message);
+            await sequelize.sync();
+            console.log('Modelos sincronizados correctamente (sync estándar).');
+        }
 
         // Crear directorio de chunks si no existe
         const chunksDir = path.join(__dirname, '../uploads/chunks');
