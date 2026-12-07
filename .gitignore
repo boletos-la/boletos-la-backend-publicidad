@@ -46,3 +46,6 @@ postman_collection.json
 
 # Agent & AI artifacts
 .agents/
+
+# PM2 local server config
+ecosystem.config.js

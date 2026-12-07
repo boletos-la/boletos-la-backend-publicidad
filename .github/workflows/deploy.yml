@@ -1,0 +1,88 @@
+name: Deploy to Lightsail (PM2)
+
+on:
+  push:
+    branches:
+      - totem-boletos-chile
+      - totem-boletos-chile-dev
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Entorno a desplegar'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determinar entorno y rama
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.environment }}" = "prod" ]; then
+              echo "branch=totem-boletos-chile" >> "$GITHUB_OUTPUT"
+              echo "app_dir=/home/ubuntu/totem-boletos-chile" >> "$GITHUB_OUTPUT"
+              echo "pm2_name=totem-boletos-chile" >> "$GITHUB_OUTPUT"
+            else
+              echo "branch=totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+              echo "app_dir=/home/ubuntu/totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+              echo "pm2_name=totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "${{ github.ref_name }}" = "totem-boletos-chile" ]; then
+            echo "branch=totem-boletos-chile" >> "$GITHUB_OUTPUT"
+            echo "app_dir=/home/ubuntu/totem-boletos-chile" >> "$GITHUB_OUTPUT"
+            echo "pm2_name=totem-boletos-chile" >> "$GITHUB_OUTPUT"
+          else
+            echo "branch=totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+            echo "app_dir=/home/ubuntu/totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+            echo "pm2_name=totem-boletos-chile-dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Desplegar en servidor vía SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          BRANCH: ${{ steps.env.outputs.branch }}
+          APP_DIR: ${{ steps.env.outputs.app_dir }}
+          PM2_NAME: ${{ steps.env.outputs.pm2_name }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$RUNNER_TEMP/deploy_key.pem"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          ssh -i "$KEY_FILE" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "$SSH_USER@$SSH_HOST" bash -s -- "$APP_DIR" "$BRANCH" "$PM2_NAME" << 'EOF'
+            set -euo pipefail
+            APP_DIR="$1"
+            BRANCH="$2"
+            PM2_NAME="$3"
+
+            echo "==> Desplegando rama '$BRANCH' en '$APP_DIR' (PM2: $PM2_NAME)"
+            cd "$APP_DIR"
+
+            git fetch origin "$BRANCH"
+            git checkout -f -B "$BRANCH" "origin/$BRANCH"
+
+            npm ci --omit=dev || npm install --omit=dev
+
+            if pm2 describe "$PM2_NAME" > /dev/null 2>&1; then
+              pm2 restart "$PM2_NAME" --update-env
+            else
+              pm2 start ecosystem.config.js
+            fi
+
+            pm2 save
+            pm2 status "$PM2_NAME"
+          EOF
+
+          rm -f "$KEY_FILE"
