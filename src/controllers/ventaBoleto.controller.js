@@ -134,15 +134,16 @@ exports.getAuditoria = async (req, res) => {
             order: [['timestamp_operacion', 'DESC']]
         });
 
-        // Calcular totales básicos para el reporte
+        // Calcular totales básicos para el reporte (solo ventas reales exitosas, excluyendo simulaciones)
         const total_ventas = ventas.length;
-        const monto_total = ventas.reduce((sum, v) => sum + parseFloat(v.total_amount), 0);
-        const exitosas = ventas.filter(v => v.status === 'success' || v.status === 'aprobada' || v.status === 'APROBADA' || v.status === 'SUCCESS').length;
+        const ventasExitosas = ventas.filter(v => v.status === 'success' || v.status === 'aprobada' || v.status === 'APROBADA' || v.status === 'SUCCESS');
+        const exitosas = ventasExitosas.length;
+        const monto_total = ventasExitosas.reduce((sum, v) => sum + parseFloat(v.total_amount), 0);
         const fallidas = total_ventas - exitosas;
 
-        const ventas_vpos = ventas.filter(v => (v.tipo_pos || '').toLowerCase() === 'vpos').length;
-        const ventas_pos = total_ventas - ventas_vpos;
-        const monto_vpos = ventas.filter(v => (v.tipo_pos || '').toLowerCase() === 'vpos').reduce((sum, v) => sum + parseFloat(v.total_amount), 0);
+        const ventas_vpos = ventasExitosas.filter(v => (v.tipo_pos || '').toLowerCase() === 'vpos').length;
+        const ventas_pos = exitosas - ventas_vpos;
+        const monto_vpos = ventasExitosas.filter(v => (v.tipo_pos || '').toLowerCase() === 'vpos').reduce((sum, v) => sum + parseFloat(v.total_amount), 0);
         const monto_pos = monto_total - monto_vpos;
 
         res.json({
