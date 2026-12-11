@@ -138,8 +138,9 @@ exports.getAuditoria = async (req, res) => {
         const total_ventas = ventas.length;
         const ventasExitosas = ventas.filter(v => v.status === 'success' || v.status === 'aprobada' || v.status === 'APROBADA' || v.status === 'SUCCESS');
         const exitosas = ventasExitosas.length;
+        const simulaciones = ventas.filter(v => v.status === 'simulation').length;
         const monto_total = ventasExitosas.reduce((sum, v) => sum + parseFloat(v.total_amount), 0);
-        const fallidas = total_ventas - exitosas;
+        const fallidas = total_ventas - exitosas - simulaciones;
 
         const ventas_vpos = ventasExitosas.filter(v => (v.tipo_pos || '').toLowerCase() === 'vpos').length;
         const ventas_pos = exitosas - ventas_vpos;
@@ -152,6 +153,7 @@ exports.getAuditoria = async (req, res) => {
                 monto_total,
                 exitosas,
                 fallidas,
+                simulaciones,
                 ventas_vpos,
                 ventas_pos,
                 monto_vpos,

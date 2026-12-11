@@ -1,7 +1,7 @@
 const { Totem, Video, ApiKey, TotemVideo, VentaBoleto } = require('../models');
 const jwt = require('jsonwebtoken');
 const sequelize = require('../config/database');
-const { fn, col, literal } = require('sequelize');
+const { fn, col, literal, Op } = require('sequelize');
 
 const processVideoIds = async (ids) => {
     if (!ids || ids.length === 0) return [];
@@ -23,14 +23,15 @@ exports.getAll = async (req, res) => {
             include: [{ model: Video, as: 'videos', through: { attributes: ['orden'] } }]
         });
 
-        // Obtener conteo de boletos vendidos por totem
+        // Obtener conteo de boletos vendidos y recaudación por totem
         const ventasPorTotem = await VentaBoleto.findAll({
             attributes: [
                 'totem_id',
                 [fn('COUNT', col('id')), 'total_transacciones'],
-                [fn('SUM', fn('JSON_LENGTH', col('ticket_numbers'))), 'boletos_vendidos']
+                [fn('SUM', fn('JSON_LENGTH', col('ticket_numbers'))), 'boletos_vendidos'],
+                [fn('SUM', col('total_amount')), 'recaudacion']
             ],
-            where: { status: 'success' },
+            where: { status: { [Op.in]: ['success', 'SUCCESS', 'aprobada', 'APROBADA'] } },
             group: ['totem_id'],
             raw: true
         });
@@ -40,29 +41,33 @@ exports.getAll = async (req, res) => {
         ventasPorTotem.forEach(v => {
             ventasMap[v.totem_id] = {
                 total_transacciones: parseInt(v.total_transacciones) || 0,
-                boletos_vendidos: parseInt(v.boletos_vendidos) || 0
+                boletos_vendidos: parseInt(v.boletos_vendidos) || 0,
+                recaudacion: parseFloat(v.recaudacion) || 0
             };
         });
 
         // Agregar conteo a cada totem
         const totemsConBoletos = totems.map(t => {
             const totemJSON = t.toJSON();
-            const stats = ventasMap[t.id] || { total_transacciones: 0, boletos_vendidos: 0 };
+            const stats = ventasMap[t.id] || { total_transacciones: 0, boletos_vendidos: 0, recaudacion: 0 };
             return {
                 ...totemJSON,
                 total_transacciones: stats.total_transacciones,
-                boletos_vendidos: stats.boletos_vendidos
+                boletos_vendidos: stats.boletos_vendidos,
+                recaudacion: stats.recaudacion
             };
         });
 
         // Total global
         const boletos_vendidos_global = ventasPorTotem.reduce((sum, v) => sum + (parseInt(v.boletos_vendidos) || 0), 0);
         const transacciones_global = ventasPorTotem.reduce((sum, v) => sum + (parseInt(v.total_transacciones) || 0), 0);
+        const recaudacion_global = ventasPorTotem.reduce((sum, v) => sum + (parseFloat(v.recaudacion) || 0), 0);
 
         res.json({
             resumen_global: {
                 total_transacciones: transacciones_global,
-                boletos_vendidos: boletos_vendidos_global
+                boletos_vendidos: boletos_vendidos_global,
+                recaudacion: recaudacion_global
             },
             totems: totemsConBoletos
         });
@@ -78,13 +83,14 @@ exports.getById = async (req, res) => {
         });
         if (!totem) return res.status(404).json({ message: 'Totem no encontrado' });
 
-        // Obtener conteo de boletos vendidos para este totem
+        // Obtener conteo de boletos vendidos y recaudación para este totem
         const stats = await VentaBoleto.findOne({
             attributes: [
                 [fn('COUNT', col('id')), 'total_transacciones'],
-                [fn('SUM', fn('JSON_LENGTH', col('ticket_numbers'))), 'boletos_vendidos']
+                [fn('SUM', fn('JSON_LENGTH', col('ticket_numbers'))), 'boletos_vendidos'],
+                [fn('SUM', col('total_amount')), 'recaudacion']
             ],
-            where: { totem_id: req.params.id, status: 'success' },
+            where: { totem_id: req.params.id, status: { [Op.in]: ['success', 'SUCCESS', 'aprobada', 'APROBADA'] } },
             raw: true
         });
 
@@ -92,7 +98,8 @@ exports.getById = async (req, res) => {
         res.json({
             ...totemJSON,
             total_transacciones: parseInt(stats?.total_transacciones) || 0,
-            boletos_vendidos: parseInt(stats?.boletos_vendidos) || 0
+            boletos_vendidos: parseInt(stats?.boletos_vendidos) || 0,
+            recaudacion: parseFloat(stats?.recaudacion) || 0
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -139,6 +146,7 @@ exports.getPlaylist = async (req, res) => {
             block_screen_saver: totem.block_screen_saver,
             modo_prueba: totem.modo_prueba,
             busqueda_inteligente: totem.busqueda_inteligente,
+            mp_device_id: totem.mp_device_id,
             total_videos: playlist.length,
             playlist
         });
@@ -151,7 +159,7 @@ exports.getPlaylist = async (req, res) => {
 
 exports.create = async (req, res) => {
     try {
-        const { id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, video_ids } = req.body;
+        const { id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, mp_device_id, video_ids } = req.body;
 
         if (!id) {
             return res.status(400).json({ message: 'El campo id es obligatorio' });
@@ -162,7 +170,7 @@ exports.create = async (req, res) => {
             return res.status(400).json({ message: `Ya existe un tótem con el ID ${id}` });
         }
 
-        const totem = await Totem.create({ id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente });
+        const totem = await Totem.create({ id, identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, mp_device_id });
 
         if (video_ids && video_ids.length > 0) {
             const videosToSet = await processVideoIds(video_ids);
@@ -184,7 +192,7 @@ exports.create = async (req, res) => {
 
 exports.update = async (req, res) => {
     try {
-        const { identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, video_ids } = req.body;
+        const { identificador, direccion, latitud, longitud, block_screen_saver, modo_prueba, busqueda_inteligente, mp_device_id, video_ids } = req.body;
         const totem = await Totem.findByPk(req.params.id);
         if (!totem) return res.status(404).json({ message: 'Totem no encontrado' });
 
@@ -196,7 +204,8 @@ exports.update = async (req, res) => {
             longitud: longitud !== undefined ? longitud : totem.longitud,
             block_screen_saver: block_screen_saver !== undefined ? block_screen_saver : totem.block_screen_saver,
             modo_prueba: modo_prueba !== undefined ? modo_prueba : totem.modo_prueba,
-            busqueda_inteligente: busqueda_inteligente !== undefined ? busqueda_inteligente : totem.busqueda_inteligente
+            busqueda_inteligente: busqueda_inteligente !== undefined ? busqueda_inteligente : totem.busqueda_inteligente,
+            mp_device_id: mp_device_id !== undefined ? mp_device_id : totem.mp_device_id
         });
 
         if (video_ids) {
@@ -448,7 +457,8 @@ exports.loginTotem = async (req, res) => {
             totem: {
                 id: totem.id,
                 identificador: totem.identificador,
-                direccion: totem.direccion
+                direccion: totem.direccion,
+                mp_device_id: totem.mp_device_id
             }
         });
     } catch (error) {
